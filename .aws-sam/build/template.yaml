@@ -1,0 +1,44 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless ToDo app in Python (uses existing DynamoDB table)
+Globals:
+  Function:
+    Runtime: python3.11
+    Timeout: 15
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: Todos
+        REGION: ap-south-1
+Resources:
+  MyHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+        - '*'
+        AllowMethods:
+        - '*'
+  TodoFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      Policies:
+      - DynamoDBCrudPolicy:
+          TableName: Todos
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: MyHttpApi
+            Path: /{proxy+}
+            Method: ANY
+      CodeUri: TodoFunction
+    Metadata:
+      SamResourceId: TodoFunction
+Outputs:
+  ApiUrl:
+    Description: URL for the To-Do API
+    Value:
+      Fn::Sub: https://${MyHttpApi}.execute-api.${AWS::Region}.amazonaws.com/
